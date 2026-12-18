@@ -43,12 +43,23 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  printReceipt(out);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+function printReceipt(dir: string): void {
+  const files = readdirSync(join(dir, 'game'), { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile());
+  const bytes = files.reduce((sum, e) => sum + lstatSync(join(e.parentPath, e.name)).size, 0);
+  const shots = readdirSync(join(dir, 'screenshots'), { withFileTypes: true })
+    .filter((e) => e.isFile() && !e.name.startsWith('.')).length;
+  const dossierBytes = lstatSync(join(dir, 'dossier.json')).size;
+  console.log(`${dir} | game/ ${files.length} files (${bytes} bytes) | ${shots} screenshots | dossier.json ${dossierBytes} bytes`);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
